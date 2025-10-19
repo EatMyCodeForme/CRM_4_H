@@ -9,9 +9,9 @@ import com.crm.model.ManageDoctorDAO;
 public class DeleteDoctorScheduleAction implements Action {
     @Override
     public String execute(HttpServletRequest req) throws ServletException, IOException {
-        String doctorCode = req.getParameter("doctorCode");
+        String doctorScheduleNo = req.getParameter("doctorScheduleNo");
         ManageDoctorDAO dao = new ManageDoctorDAO();
-        int result = dao.deleteDoctorSchedule(doctorCode);
+        int result = dao.deleteDoctorSchedule(doctorScheduleNo);
 
         req.setAttribute("result", result > 0 ? "success" : "fail");
         return "/WEB-INF/json/result.jsp";
