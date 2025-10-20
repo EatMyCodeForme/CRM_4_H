@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>예약 달력 (Bootstrap 적용)</title>
+<title>예약 관리</title>
 
 <link
 	href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
@@ -144,15 +144,15 @@ table, th, td {
 
 			<main class="col-10 p-4">
 			<div class="container py-4">
-				<h2 class="text-center mb-4">예약 달력 (Bootstrap 버전)</h2>
+				<h2 class="text-center mb-4">예약 관리</h2>
 
 				<div class="calendar-controls">
 					<div class="d-inline-flex align-items-center">
 						<label for="viewSelect" class="me-2 mb-0 fw-bold">월/주/일 선택</label>
 						<select id="viewSelect" class="form-select form-select-sm w-auto">
-							<option value="month" selected>Month</option>
-							<option value="week">Week</option>
-							<option value="day">Day</option>
+							<option value="month" selected>월</option>
+							<option value="week">주</option>
+							<option value="day">일</option>
 						</select>
 					</div>
 
@@ -234,7 +234,7 @@ table, th, td {
 						<div class="col-md-4 mb-3">
 							<label class="form-label">담당의사 / 진료과</label> <select
 								class="form-select" id="doctorSelect">
-								
+
 							</select>
 						</div>
 
@@ -247,8 +247,7 @@ table, th, td {
 
 				<div class="modal-footer justify-content-center">
 					<button id="addReserveSaveBtn" class="btn btn-primary">저장</button>
-					<button class="btn btn-primary modal-back-btn">취소</button>
-					<button class="btn btn-primary">문자보내기</button>
+					<button id="cancelAddReserveBtn" class="btn btn-primary modal-back-btn">취소</button>
 				</div>
 			</div>
 		</div>
@@ -261,7 +260,7 @@ table, th, td {
 			<div class="modal-content">
 				<div class="modal-header">
 					<h5 class="modal-title">환자 검색</h5>
-					<button class="btn btn-primary modal-back-btn">닫기</button>
+					<button id="closePatientSearch" class="btn btn-primary modal-back-btn">닫기</button>
 				</div>
 				<div class="modal-body">
 
@@ -283,7 +282,7 @@ table, th, td {
 							</tr>
 						</thead>
 						<tbody>
-						
+
 						</tbody>
 					</table>
 				</div>
@@ -413,18 +412,19 @@ table, th, td {
 											readonly>
 									</div>
 									<div class="col-md-2 col-3">
-									 <select class="form-select" id="visitHour" required disabled>                    
-											<option value="" selected disabled>시</option>                
-										</select>                
-									</div>
-									               
-									<div class="col-md-2 col-3">
-										<select class="form-select" id="visitMinute" required disabled>                    
-											<option value="" selected disabled>분</option>                
-											<option value="00">00</option>                    
-											<option value="30">30</option>                  
-										</select>                
-									</div>
+									<select class="form-select" id="visitHour" disabled>
+
+										<option value="" selected disabled>시</option>
+									</select>
+								</div>
+								<div class="col-md-2 col-3">
+									<select class="form-select" id="visitMinute" disabled>
+
+										<option value="" selected disabled>분</option>
+										<option value="00">00</option>
+										<option value="30">30</option>
+									</select>
+								</div>
 								</div>
 							</div>
 
@@ -442,9 +442,9 @@ table, th, td {
 
 							<div class="mb-3">
 								<label class="form-label">내원 사유</label> <input type="text"
-									id="visitReasonInput" class="form-control" value="수술 이후 손발 저림"
+									id="visitReasonInput" class="form-control"
 									readonly>
-								<textarea id="visitReasonTextarea" class="form-control d-none">수술 이후 손발 저림</textarea>
+								<textarea id="visitReasonTextarea" class="form-control d-none"></textarea>
 							</div>
 						</form>
 					</div>
@@ -454,7 +454,7 @@ table, th, td {
 						<button id="saveBtn" class="btn btn-success d-none">저장</button>
 						<button id="deleteBtn" class="btn btn-danger"
 							data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">삭제</button>
-						<button id="messageBtn" class="btn btn-secondary">메시지보내기</button>
+						<button id="sendReserveSMSBtn" class="btn btn-secondary">메시지 보내기</button>
 					</div>
 				</div>
 			</div>
@@ -476,6 +476,21 @@ table, th, td {
 				</div>
 			</div>
 		</div>
+		
+		<div class="modal fade" id="alertModal" tabindex="-1" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content text-center border border-primary">
+					<div class="modal-body">
+						<p id="alertMessage" class="fs-5 fw-bold mb-4 text-dark"></p>
+						<div class="d-flex justify-content-center">
+							<button type="button" class="btn btn-primary px-4"
+								data-bs-dismiss="modal">확인</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		
 
 		<script
 			src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -499,6 +514,16 @@ function loadSidebar(activeKey) {
   });
 }
 loadSidebar("reserve");
+
+function showAlert(message, onClose) {
+	  $("#alertMessage").text(message);
+	  var modal = new bootstrap.Modal(document.getElementById("alertModal"));
+	  $("#alertModal").on("hidden.bs.modal", function handler() {
+	    if (typeof onClose === "function") onClose();
+	    $("#alertModal").off("hidden.bs.modal", handler);
+	  });
+	  modal.show();
+}
 
 //---------- 공용 유틸 ----------
 const container = document.getElementById('container');
@@ -524,6 +549,7 @@ function fillVisitHourOptions(selectedHour = '') { // 기본값으로 빈 문자
 
     let hourOptions = '<option value="" disabled>시</option>'; // 초기 '시' 옵션은 선택되지 않도록 변경
     for (let i = 8; i <= 19; i++) {
+    	if(i==12) continue;
         const hour = String(i).padStart(2, '0');
         // 현재 시간(hour)이 selectedHour와 일치하면 selected 속성 추가
         const isSelected = (hour === selectedHour) ? 'selected' : '';
@@ -578,7 +604,7 @@ async function fetchAndRenderCalendarData() {
         render(); // 데이터가 성공적으로 로드되면 렌더링
     } catch (error) {
         console.error('캘린더 데이터를 가져오는 중 오류 발생:', error);
-        alert('예약 데이터를 불러오지 못했습니다. 다시 시도해 주세요.');
+        showAlert('예약 데이터를 불러오지 못했습니다. 다시 시도해 주세요.');
         container.innerHTML = '<p class="text-danger">예약 데이터를 불러오는 데 실패했습니다.</p>';
     }
 }
@@ -615,7 +641,7 @@ async function updatePossibleDoctors(dateId, hourId, minuteId, doctorSelectId) {
  const currentMinute = parseInt(selectedMinute, 10);
 
  if (currentHour === LUNCH_START_HOUR && currentMinute === 0) {
-     alert('점심시간(12:00 ~ 13:00)에는 예약할 수 없습니다.');
+	 showAlert('점심시간(12:00 ~ 13:00)에는 예약할 수 없습니다.');
      if (doctorSelect) {
          doctorSelect.innerHTML = '<option value="">-- 점심시간은 예약 불가 --</option>';
          doctorSelect.setAttribute('disabled', true);
@@ -688,7 +714,6 @@ function renderMonth(){
     
     let firstDayOfWeek = new Date(y, m, 1).getDay();
     
-   // if(firstDayOfWeek === 0) firstDayOfWeek = 7;
 
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const wd = ['일','월','화','수','목','금','토'];
@@ -857,12 +882,12 @@ function fillReservationDetailModal(data) {
         const editBtn = document.getElementById("editBtn");
         const saveBtn = document.getElementById("saveBtn");
         const deleteBtn = document.getElementById("deleteBtn");
-        const messageBtn = document.getElementById("messageBtn");
+        const sendReserveSMSBtn = document.getElementById("sendReserveSMSBtn");
 
         if (editBtn) editBtn.classList.remove("d-none");
         if (saveBtn) saveBtn.classList.add("d-none");
         if (deleteBtn) deleteBtn.classList.remove("d-none");
-        if (messageBtn) messageBtn.classList.remove("d-none");
+        if (sendReserveSMSBtn) sendReserveSMSBtn.classList.remove("d-none");
 
         if (visitDateElement) visitDateElement.setAttribute("readonly", true);
         if (visitHourSelect) visitHourSelect.setAttribute("disabled", true); 
@@ -873,7 +898,7 @@ function fillReservationDetailModal(data) {
 
         toggleModal("reservationDetailModal", true);
     } else {
-        alert(data.error || "예약 상세 정보를 불러오지 못했습니다.");
+    	showAlert(data.error || "예약 상세 정보를 불러오지 못했습니다.");
     }
 }
 
@@ -961,7 +986,7 @@ function renderDay(){
             const reserveNo = block.dataset.reserveNo;
 
             if (!reserveNo) {
-                alert('예약 번호를 찾을 수 없습니다.');
+            	showAlert('예약 번호를 찾을 수 없습니다.');
                 return;
             }
 
@@ -982,7 +1007,7 @@ function renderDay(){
                 fillReservationDetailModal(data);
             } catch (error) {
                 console.error('예약 상세 정보를 가져오는 중 오류 발생:', error);
-                alert('예약 상세 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
+                showAlert('예약 상세 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
             }
         });
     });
@@ -1076,7 +1101,9 @@ document.querySelectorAll('.modal').forEach(modalEl => {
 // ---------- 환자 검색 ----------
 (function(){
     let selected=null;
-
+	document.getElementById("closePatientSearch").addEventListener("click",()=>{
+		resetPatientSearch();
+	});
     document.querySelectorAll("#patientSearchModal tbody tr").forEach(row=>{
         row.addEventListener("click",()=>{
             if(selected) selected.classList.remove("table-active");
@@ -1105,7 +1132,7 @@ document.querySelectorAll('.modal').forEach(modalEl => {
         const tbody = $("#patientSearchModal tbody");
 
         if (kw === "") {
-            tbody.html('<tr><td colspan="4" class="text-center text-muted">이름을 검색하ㄴㅇ</td></tr>');
+            tbody.html('<tr><td colspan="4" class="text-center text-muted">이름을 검색하세요.</td></tr>');
             return; 
         }
 
@@ -1135,8 +1162,7 @@ document.querySelectorAll('.modal').forEach(modalEl => {
                         $tr.append($('<td>').text(patient.patientNo || ''));
                         $tr.append($('<td>').text(patient.patientName || ''));
                         $tr.append($('<td>').text(patient.phone || ''));
-                        $tr.append($('<td>').text(patient.inDate || ''));
-
+                        $tr.append($('<td>').text((patient.inDate ? patient.inDate.split(' ')[0] : '')));
                        
                         tbody.append($tr);
                     });
@@ -1168,11 +1194,25 @@ document.querySelectorAll('.modal').forEach(modalEl => {
     document.getElementById("patientSearchInput").addEventListener("keydown",e=>{
         if(e.key==="Enter"){e.preventDefault();search();}
     });
-    document.getElementById("clearSearchBtn").addEventListener("click",()=>{
-        document.getElementById("patientSearchInput").value="";
-        document.querySelectorAll("#patientSearchModal tbody tr").forEach(r=>r.style.display="");
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+    	resetPatientSearch();
     });
+
+
+
 })();
+
+function resetPatientSearch(){
+    const $tbody = $("#patientSearchModal tbody");
+    $("#patientSearchInput").val("");
+    if (typeof selected !== "undefined" && selected) {
+      selected.classList.remove("table-active");
+    }
+    selected = null;
+    $tbody
+      .empty()
+      .append('<tr><td colspan="4" class="text-center text-muted">이름을 검색하세요.</td></tr>');
+}
 
 //새로운 예약 등록 모달 (reservationModal) 관련 JavaScript
 (function() {
@@ -1192,6 +1232,7 @@ document.querySelectorAll('.modal').forEach(modalEl => {
         if (!reserveHourInput) return; 
         reserveHourInput.innerHTML = '<option value="" selected disabled>시</option>';
         for (let h = 8; h <= 17; h++) { 
+        	if(h==12) continue;
             const hourValue = String(h).padStart(2, '0');
             const option = document.createElement('option');
             option.value = hourValue;
@@ -1227,12 +1268,15 @@ document.querySelectorAll('.modal').forEach(modalEl => {
 
     // 예약 모달이 열릴 때마다 가능한 의사 목록을 다시 로드 (초기값 설정 등)
     document.getElementById('reservationModal').addEventListener('show.bs.modal', updatePossibleDoctors);
-    
+    document.getElementById('reservationModal').addEventListener('hidden.bs.modal', () => {
+    	  resetPatientSearch();
+    	   $('#reservationModal form')[0].reset();
+    	});
     window.updatePossibleDoctors = updatePossibleDoctors; 
 
 })();
 
-// ---------- 예약 목록 ----------
+// ---------- 예약 목록 모달 ----------
 
 let managerModalInited = false;
 let suppressAutoInit = false;
@@ -1241,7 +1285,7 @@ let suppressAutoInit = false;
 	  const table = document.getElementById('reserveTable');
 	  const selectAll = table.querySelector('thead .selectAll');
 	  const tbody = table.querySelector('tbody');
-
+	  resetReserveTableChecks();
 	  // 헤더 전체선택 클릭 -> 현재 tbody의 모든 row-check 상태 일괄 변경
 	  if (selectAll) {
 	    selectAll.addEventListener('change', () => {
@@ -1260,7 +1304,7 @@ let suppressAutoInit = false;
         const reserveNo = tr.dataset.reserveNo; // tr에 설정된 data-reserve-no 값 가져오기
 
         if (!reserveNo) {
-            alert('예약 번호를 찾을 수 없습니다.');
+        	showAlert('예약 번호를 찾을 수 없습니다.');
             return;
         }
 
@@ -1280,10 +1324,10 @@ let suppressAutoInit = false;
             }
 
             fillReservationDetailModal(data); // 상세 모달에 데이터 채우고 열기
-
+            resetReserveTableChecks();
         } catch (error) {
             console.error('예약 상세 정보를 가져오는 중 오류 발생:', error);
-            alert('예약 상세 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
+            showAlert('예약 상세 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
         }
     });
 })(); 
@@ -1356,6 +1400,7 @@ document.getElementById('managerReservationModal')
     // 필요하다면 여기서 오늘이 속한 주를 자동 선택하도록 바꿀 수도 있음(지금은 사용자 선택 강제)
     loadReserveList(); // 주가 비어있으면 week/day 없이 조회 (백엔드에서 month/hour만 적용되도록 <choose>로 처리)
     managerModalInited = true;
+    
   });
 
 // 월 변경 → 주 옵션 재생성 + day 비활성화 + 즉시 조회
@@ -1367,6 +1412,7 @@ $('#filterMonth').on('change', function(){
     $('#filterWeekStart,#filterWeekEnd').val('');
     $('#filterDay').prop('disabled', true).empty().append('<option value="">주를 먼저 선택하세요</option>');
     loadReserveList();
+    resetReserveTableChecks();
     return;
   }
   const [y, m] = v.split('-').map(Number);
@@ -1382,6 +1428,7 @@ $('#filterWeek').on('change', function(){
     $('#filterWeekStart,#filterWeekEnd').val('');
     $('#filterDay').prop('disabled', true).empty().append('<option value="">주를 먼저 선택하세요</option>');
     loadReserveList();
+    resetReserveTableChecks();
     return;
   }
   const [ws, we] = val.split('|');
@@ -1389,6 +1436,7 @@ $('#filterWeek').on('change', function(){
   $('#filterWeekEnd').val(we);
   renderDayOptionsByWeek();
   loadReserveList();
+  resetReserveTableChecks();
 });
 
 // 일 선택 - 주 선택시 가능
@@ -1400,10 +1448,14 @@ $('#filterDay').on('change', function(){
     $('#filterHour').val('').prop('disabled', true);
   }
   loadReserveList();
+  resetReserveTableChecks();
 });
 
 // 시간 선택 → 즉시 조회
-$('#filterHour').on('change', loadReserveList);
+$('#filterHour').on('change', function(){
+  resetReserveTableChecks();
+  loadReserveList();
+});
 
 
 // ===== 예약목록 조회 AJAX =====
@@ -1507,6 +1559,7 @@ function openReserveListForCurrentView() {
 	  }
 
 	  loadReserveList();
+	  resetReserveTableChecks();
 	  const listEl = document.getElementById('managerReservationModal');
 	  bootstrap.Modal.getOrCreateInstance(listEl).show();
 	}
@@ -1531,7 +1584,7 @@ function openReserveListForCurrentView() {
     const editBtn = document.getElementById("editBtn");
     const saveBtn = document.getElementById("saveBtn");
     const deleteBtn = document.getElementById("deleteBtn");
-    const messageBtn = document.getElementById("messageBtn");
+    const sendReserveSMSBtn = document.getElementById("sendReserveSMSBtn");
 
     // ------- fillTimeOptions 함수 복사 및 수정 (새로운 예약 모달과 유사하게) -------
     // visitHourSelect에 시간 옵션을 채우는 함수
@@ -1583,7 +1636,7 @@ function openReserveListForCurrentView() {
         editBtn.classList.add("d-none"); // 수정 버튼 숨김
         saveBtn.classList.remove("d-none"); // 저장 버튼 보임
         deleteBtn.classList.add("d-none"); // 삭제 버튼 숨김
-        messageBtn.classList.add("d-none"); // 메시지 보내기 버튼 숨김
+        sendReserveSMSBtn.classList.add("d-none"); // 메시지 보내기 버튼 숨김
     });
 
  // 저장 버튼 클릭 시 이벤트 핸들러
@@ -1623,11 +1676,10 @@ function openReserveListForCurrentView() {
             if (!updatedData.reserveNo || !updatedData.patientName || !updatedData.reserveDay ||
                 !updatedData.reserveTime || !updatedData.employeeNo || !updatedData.department ||
                 !updatedData.employeeName || !updatedData.reason) {
-                alert("모든 필수 정보를 입력하거나 선택해주세요.");
+                showAlert("모든 필수 정보를 입력하거나 선택해주세요.");
                 return;
             }
-            
-            try {
+
                 const response = await fetch('controller?cmd=editReserve', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1641,7 +1693,7 @@ function openReserveListForCurrentView() {
             	const result = await response.json();
             	
             	if (result.success) { 
-            		alert('예약이 성공적으로 수정되었습니다.');
+            		showAlert('예약이 성공적으로 수정되었습니다.');
             		// UI 상태를 다시 '읽기 전용'으로 변경
             		visitDate.setAttribute("readonly", true);
             		visitHourSelect.setAttribute("disabled", true);
@@ -1655,7 +1707,7 @@ function openReserveListForCurrentView() {
             		saveBtn.classList.add("d-none");
             		editBtn.classList.remove("d-none");
             		deleteBtn.classList.remove("d-none");
-            		messageBtn.classList.remove("d-none");
+            		sendReserveSMSBtn.classList.remove("d-none");
 
             		fetchAndRenderCalendarData(); 
             		// 만약 managerReservationModal이 열려 있다면 목록도 새로고침
@@ -1664,13 +1716,8 @@ function openReserveListForCurrentView() {
                         // refreshManagerReservationTable(); // 이 함수는 구현 필요
                     }
             	} else {
-                	alert(result.message || '예약 수정에 실패했습니다.');
+                	showAlert(result.message || '예약 수정에 실패했습니다.');
             	}
-
-            } catch (error) {
-                console.error('예약 수정 중 오류 발생:', error);
-                alert('예약 수정 처리 중 문제가 발생했습니다. 다시 시도해 주세요.');
-            }
         });
         
      
@@ -1690,7 +1737,7 @@ function openReserveListForCurrentView() {
         saveBtn.classList.add("d-none");
         editBtn.classList.remove("d-none");
         deleteBtn.classList.remove("d-none");
-        messageBtn.classList.remove("d-none");
+        sendReserveSMSBtn.classList.remove("d-none");
     });
 
 
@@ -1713,7 +1760,7 @@ function openReserveListForCurrentView() {
          const checkedRows = document.querySelectorAll('#reserveTable tbody .row-check:checked');
          
          if (checkedRows.length === 0) {
-             alert('삭제할 예약을 선택해주세요.');
+        	 showAlert('삭제할 예약을 선택해주세요.');
              return;
          }
          
@@ -1728,7 +1775,7 @@ function openReserveListForCurrentView() {
          });
          
          if (reserveNos.length === 0) {
-             alert('유효한 예약을 찾을 수 없습니다.');
+        	 showAlert('유효한 예약을 찾을 수 없습니다.');
              return;
          }
          
@@ -1750,6 +1797,7 @@ function openReserveListForCurrentView() {
  }
  
 
+
  const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
  if (confirmDeleteBtn) {
      confirmDeleteBtn.addEventListener("click", async function() {
@@ -1764,7 +1812,7 @@ function openReserveListForCurrentView() {
                  const reserveNos = JSON.parse(deleteModalEl.dataset.reserveNos || '[]');
                  
                  if (reserveNos.length === 0) {
-                     alert('삭제할 예약이 없습니다.');
+                	 showAlert('삭제할 예약이 없습니다.');
                      if (deleteModal) deleteModal.hide();
                      return;
                  }
@@ -1801,9 +1849,9 @@ function openReserveListForCurrentView() {
                  // 결과 처리
                  if (successCount > 0) {
                      if (failCount > 0) {
-                         alert(`${successCount}개의 예약이 삭제되었습니다. (${failCount}개 실패)`);
+                    	 showAlert(`${successCount}개의 예약이 삭제되었습니다. (${failCount}개 실패)`);
                      } else {
-                         alert(`${successCount}개의 예약이 성공적으로 삭제되었습니다.`);
+                    	 showAlert(`${successCount}개의 예약이 성공적으로 삭제되었습니다.`);
                      }
                      
                      if (deleteModal) deleteModal.hide();
@@ -1820,7 +1868,7 @@ function openReserveListForCurrentView() {
                          selectAllCheckbox.checked = false;
                      }
                  } else {
-                     alert('선택한 예약을 삭제하지 못했습니다.');
+                	 showAlert('선택한 예약을 삭제하지 못했습니다.');
                      if (deleteModal) deleteModal.hide();
                      return;
                  }
@@ -1831,7 +1879,7 @@ function openReserveListForCurrentView() {
                  const reserveNoToDelete = reservationDetailModalEl.dataset.reserveNo;
                  
                  if (!reserveNoToDelete) {
-                     alert("삭제할 예약 번호를 찾을 수 없습니다.");
+                	 showAlert("삭제할 예약 번호를 찾을 수 없습니다.");
                      if (deleteModal) deleteModal.hide();
                      return;
                  }
@@ -1851,7 +1899,7 @@ function openReserveListForCurrentView() {
                  const result = await response.json();
                  
                  if (result.success) {
-                     alert('예약이 성공적으로 삭제되었습니다.');
+                	 showAlert('예약이 성공적으로 삭제되었습니다.');
                      
                      if (deleteModal) deleteModal.hide();
                      
@@ -1872,14 +1920,14 @@ function openReserveListForCurrentView() {
                      fetchAndRenderCalendarData();
                      
                  } else {
-                     alert(result.message || '예약 삭제에 실패했습니다.');
+                	 showAlert(result.message || '예약 삭제에 실패했습니다.');
                      if (deleteModal) deleteModal.hide();
                  }
              }
              
          } catch (error) {
              console.error('예약 삭제 중 오류 발생:', error);
-             alert('예약 삭제 처리 중 오류가 발생했습니다.');
+             showAlert('예약 삭제 처리 중 오류가 발생했습니다.');
              if (deleteModal) deleteModal.hide();
          } finally {
             
@@ -1895,7 +1943,7 @@ function openReserveListForCurrentView() {
  // ---------- 예약 등록 처리 ----------
     $('#addReserveSaveBtn').on('click', function(event) {
         event.preventDefault();
-
+		resetPatientSearch();
        
         const patientNo = $('#patientNo').val();
         const patientName = $('#patientName').val(); 
@@ -1907,7 +1955,7 @@ function openReserveListForCurrentView() {
         
         
         if (!patientNo || !reserveDate || !reserveHour || !reserveMinute || !doctorInfo) {
-        alert("환자 조회 및 예약 일시, 담당 의사는 필수 입력 항목입니다.");
+        	showAlert("환자 조회 및 예약 일시, 담당 의사는 필수 입력 항목입니다.");
         return;
     }
 
@@ -1917,7 +1965,7 @@ function openReserveListForCurrentView() {
         if (parts.length === 4) {
             doctorScheduleNo = parts[0]; 
         } else {
-            alert("담당 의사 정보 형식이 올바르지 않습니다.");
+        	showAlert("담당 의사 정보 형식이 올바르지 않습니다.");
             return;
         }
 
@@ -1941,7 +1989,7 @@ function openReserveListForCurrentView() {
             dataType: 'json',
             success: function(result) {
                 if (result.success) {
-                    alert('예약이 성공적으로 등록되었습니다.');
+                	showAlert('예약이 성공적으로 등록되었습니다.');
                    
                     const reservationModalEl = document.getElementById('reservationModal');
                     const reservationModal = bootstrap.Modal.getInstance(reservationModalEl);
@@ -1953,12 +2001,12 @@ function openReserveListForCurrentView() {
                     
                     fetchAndRenderCalendarData(); 
                 } else {
-                    alert(result.message || '예약 등록에 실패했습니다.');
+                	showAlert(result.message || '예약 등록에 실패했습니다.');
                 }
             },
             error: function(jqXHR, textStatus, errorThrown) {
                 console.error('예약 등록 중 오류 발생:', textStatus, errorThrown);
-                alert('예약 등록 처리 중 오류가 발생했습니다.');
+                showAlert('예약 등록 처리 중 오류가 발생했습니다.');
             }
         });
     });
@@ -1968,20 +2016,57 @@ function openReserveListForCurrentView() {
  
 
 
-
 //---------- 문자 보내기 이동 ----------
 document.getElementById("sendReserveSMSSelectBtn").addEventListener("click", () => {
-  window.location.href = "SMSService.html";
-});
+		  const checked = $(".row-check:checked");
+		  if (checked.length === 0) {
+		    showAlert("메시지 발송할 환자를 선택하세요.");
+		    return;
+		  }
+		  
+		  const ids = $("#reserveTable tbody .row-check:checked")
+		  .map(function () { return $(this).closest("tr").data("reserveNo"); })
+		  .get();
+		  
+		  sessionStorage.setItem("selectedReserveNos", JSON.stringify(ids));
+		  window.location.href = "controller?cmd=SMSUI&tab=reserve";
+		});
+		
+document.getElementById("sendReserveSMSBtn").addEventListener("click", () => {
+	  const reserveNo = document.getElementById("reservationDetailModal").dataset.reserveNo;
 
-const params = new URLSearchParams(window.location.search);
-if (params.get("tab") === "reserve") {
-    // reserveBtn이 null일 가능성 처리
-    const reserveButton = document.getElementById("reserveBtn");
-    if (reserveButton) {
-        reserveButton.click();
-    }
-}
+	  if (!reserveNo) {
+		  showAlert("예약 번호를 찾을 수 없습니다.");
+	    return;
+	  }
+
+	  // 단건도 목록과 동일한 키로 넘기면 SMSUI에서 공통 처리 가능
+	  sessionStorage.setItem("selectedReserveNos", JSON.stringify([reserveNo]));
+	  window.location.href = "controller?cmd=SMSUI&tab=reserve";
+	});
+
+function resetReserveTableChecks() {
+	  const $table = $('#reserveTable');
+	  $table.find('thead .selectAll').prop('checked', false);
+	  $table.find('tbody .row-check').prop('checked', false);
+	}
+	
+$(document).ready(function() {
+	  const info = sessionStorage.getItem("selectedPatientInfo");
+	  if (info) {
+	    const patient = JSON.parse(info);
+	    $("#patientName").val(patient.patientName);
+	    $("#patientPhone").val(patient.phone);
+	    $("#patientNo").val(patient.patientNo);
+	    sessionStorage.removeItem("selectedPatientInfo");
+	  }
+
+	  const params = new URLSearchParams(window.location.search);
+	  if (params.get("from") === "patientDetail") {
+	    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("reservationModal"));
+	    modal.show();
+	  }
+	});
 </script>
 </body>
 </html>
